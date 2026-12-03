@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PRPC Quiz</title>
+<meta name="theme-color" content="#4a1f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PRPC Quiz">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical study tool; encouraging, never noisy.
+   IDEA: an exam answer sheet: lettered bubbles you fill in, a proctor's clock.
+   PICTURE: the question card and its A–D bubbles are the picture; home shows mastery bars per domain.
+   COLOUR and TYPE: deep plum field, rose panels, coral accent; teal = right, red = wrong. Figtree + Inter.
+   LAYOUT: one phone column (max 640px), sticky top bar, thumb-reach Next button at the bottom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16111a);--ink:light-dark(#1c1420,#f1ebf3);--mute:light-dark(#6b5f70,#b3a6b8);
+--plum:light-dark(#4a1f5c,#2a1433);--plumInk:#fbf4fd;--rose:light-dark(#f6edf3,#241a29);--line:light-dark(#e6dbe3,#3a2e40);
+--coral:light-dark(#d9482b,#ff7a5c);--ok:light-dark(#0f7b6c,#3fc1ab);--okBg:light-dark(#e3f4f1,#11302b);
+--bad:light-dark(#b8322a,#ff6f66);--badBg:light-dark(#fbe7e5,#3a1918);--warn:light-dark(#8a5a00,#f0c062);--warnBg:light-dark(#fff4d9,#33280f);
+--card:light-dark(#ffffff,#1e1723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,.num{font-family:Figtree,Inter,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.top{background:var(--plum);color:var(--plumInk);padding:calc(env(safe-area-inset-top) + 18px) 0 22px}
+.top h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+.top p{margin:6px 0 0;opacity:.85;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.stat{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:800 26px/1.1 Figtree,sans-serif}
+.stat span{font-size:13px;opacity:.85}
+.sec{margin:22px 0}
+.sec h2{font-size:20px;margin:0 0 10px}
+.modes{display:grid;gap:10px}
+.mode{display:flex;gap:14px;align-items:center;text-align:left;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;min-height:64px}
+.mode:active{transform:scale(.99)}
+.mode .ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--rose);display:grid;place-items:center;color:var(--plum)}
+:root[data-theme=dark] .mode .ic{color:var(--plumInk)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mode .ic{color:var(--plumInk)}}
+.mode b{display:block;font:700 17px/1.25 Figtree,sans-serif}
+.mode small{color:var(--mute);font-size:14px}
+.mode .go{margin-left:auto;color:var(--mute);flex:none}
+.pill{display:inline-block;background:var(--coral);color:#fff;border-radius:99px;padding:1px 9px;font-size:13px;font-weight:600;margin-left:6px}
+.dom{display:grid;gap:8px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--rose);border-radius:12px;padding:10px 12px;border:0;text-align:left;width:100%}
+.drow .nm{font-weight:600;font-size:15px}
+.drow .pc{font-size:13px;color:var(--mute);white-space:nowrap}
+.bar{grid-column:1/-1;height:7px;border-radius:9px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .a{background:var(--ok)}.bar .w{background:var(--coral)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.foot{font-size:13px;color:var(--mute);padding:10px 0 calc(env(safe-area-inset-bottom) + 30px)}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;padding:8px 0;min-height:44px}
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(20,10,25,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.panel{background:var(--bg);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);max-height:88vh;overflow:auto}
+.panel h3{margin:0 0 4px;font-size:22px}
+.panel p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.lab{font-weight:600;font-size:14px;margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:var(--plumInk)}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--plum);color:var(--plumInk);font:700 17px Figtree,sans-serif;padding:14px;min-height:52px;margin-top:18px}
+.btn.alt{background:var(--rose);color:var(--ink)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.45}
+/* quiz */
+.qbar{position:sticky;top:0;z-index:5;background:var(--plum);color:var(--plumInk);padding:calc(env(safe-area-inset-top) + 8px) 0 8px}
+.qbar .wrap{display:flex;align-items:center;gap:8px}
+.ib{background:rgba(255,255,255,.12);border:0;border-radius:12px;min-width:44px;height:44px;padding:0 12px;color:var(--plumInk);font-weight:600;font-size:15px}
+.ib[aria-pressed=true]{background:var(--coral)}
+.qbar .ttl{flex:1;font:700 16px Figtree,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{font:800 18px Figtree,sans-serif;font-variant-numeric:tabular-nums}
+.clock.low{color:#ffb4a3}
+.prog{height:4px;background:rgba(255,255,255,.2)}
+.prog i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px;font-size:13px}
+.tag{background:var(--rose);border-radius:8px;padding:3px 9px;font-weight:600}
+.tag.case{background:var(--coral);color:#fff}
+.qtext{font:600 19px/1.45 Inter,sans-serif;margin:6px 0 16px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;min-height:56px;font-size:16px;line-height:1.4}
+.opt .bub{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--plum);display:grid;place-items:center;font:800 15px Figtree,sans-serif;color:var(--plum)}
+:root[data-theme=dark] .opt .bub{border-color:var(--mute);color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .opt .bub{border-color:var(--mute);color:var(--ink)}}
+.opt .t{padding-top:4px}
+.opt.sel{border-color:var(--plum);background:var(--rose)}
+.opt.sel .bub{background:var(--plum);color:var(--plumInk);border-color:var(--plum)}
+.opt.ok{border-color:var(--ok);background:var(--okBg)}
+.opt.ok .bub{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{border-color:var(--bad);background:var(--badBg)}
+.opt.no .bub{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt:disabled{cursor:default;opacity:1}
+.fb{margin-top:16px;border-radius:14px;padding:14px;background:var(--rose)}
+.fb .v{font:800 18px Figtree,sans-serif;margin-bottom:4px}
+.fb.good .v{color:var(--ok)}.fb.bad .v{color:var(--bad)}
+.fb p{margin:0}
+.verify{margin-top:10px;background:var(--warnBg);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:14px}
+.verify b{font-weight:700}
+.dock{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 calc(env(safe-area-inset-bottom) + 14px);margin-top:10px}
+.dock .row{display:flex;gap:10px}
+.dock .btn{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.cell{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:14px;position:relative}
+.cell.an{background:var(--rose);border-color:var(--plum)}
+.cell.cur{outline:3px solid var(--coral)}
+.cell.fl::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--coral)}
+/* results */
+.big{font:800 clamp(48px,14vw,72px)/1 Figtree,sans-serif}
+.res{background:var(--plum);color:var(--plumInk);padding:calc(env(safe-area-inset-top) + 24px) 0 24px}
+.res p{margin:6px 0 0;opacity:.88}
+.miss{border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px;background:var(--card)}
+.miss summary{padding:12px 14px;cursor:pointer;font-weight:600;font-size:15px;list-style:none}
+.miss summary::-webkit-details-marker{display:none}
+.miss .body{padding:0 14px 14px;font-size:15px}
+.miss .yours{color:var(--bad)}.miss .right{color:var(--ok)}
+.hist{display:grid;gap:6px;font-size:14px}
+.hist div{display:flex;justify-content:space-between;background:var(--rose);border-radius:10px;padding:8px 12px}
+.loading{padding:60px 0;text-align:center;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="top"><div class="wrap"><h1>PRPC Quiz</h1><p>Loading your question bank…</p></div></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+<script>
+{
+const DOMS=[["anat","Anatomy",23],["phys","Physiology",30],["patho","Pathophysiology",30],["interv","Interventions",30],["tm","Tests & Measures",15],["pharm","Pharmacology",7],["med","Medical Interventions & Tests",8],["prof","Professional & Legal",7]];
+const DN=Object.fromEntries(DOMS.map(d=>[d[0],d[1]]));
+const LS="prpcQuiz.v1",L="ABCD",EXAM_SEC=240*60;
+const app=document.getElementById("app"),sheet=document.getElementById("sheet"),panel=document.getElementById("panel");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ICON={dom:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+mix:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h4l10 12h4M3 18h4l3-3.6M14 8.6 17 6h4M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>',
+exam:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
+miss:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7M4 4v4.7h4.7"/></svg>',
+go:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>'};
+
+let Q=[],BY={},S={t:0,s:{},ex:[],cur:null};
+let sess=null,tick=null;
+
+/* ---------- storage ---------- */
+function loadLocal(){try{const r=JSON.parse(localStorage.getItem(LS)||"null");if(r&&r.s)S=r}catch(e){}}
+function save(now){S.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+}
+/* ---------- stats ---------- */
+const st=id=>S.s[id];
+function record(id,ok){const r=S.s[id]||[0,0,0];ok?r[0]++:r[1]++;r[2]=ok?1:0;S.s[id]=r}
+function domStats(code){const qs=Q.filter(q=>!code||q.d===code);let seen=0,right=0,wrong=0;
+  for(const q of qs){const r=st(q.id);if(r){seen++;r[2]?right++:wrong++}}return{n:qs.length,seen,right,wrong}}
+const missIds=code=>Q.filter(q=>(!code||q.d===code)&&st(q.id)&&!st(q.id)[2]).map(q=>q.id);
+function prioritize(pool){const un=[],wr=[],ok=[];for(const q of shuf(pool)){const r=st(q.id);(!r?un:!r[2]?wr:ok).push(q)}
+  ok.sort((a,b)=>st(a.id)[0]-st(b.id)[0]);return un.concat(wr,ok)}
+
+/* ---------- home ---------- */
+function daysTo(){const n=new Date(),t=new Date(n.getFullYear()+(n.getMonth()>4||(n.getMonth()===4&&n.getDate()>15)?1:0),4,1);
+  const d=Math.ceil((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return d}
+function home(){sess=null;clearInterval(tick);
+  const a=domStats(),miss=missIds().length,acc=a.seen?Math.round(a.right/a.seen*100):0,d=daysTo();
+  const cur=S.cur;
+  app.innerHTML=`<div class="top"><div class="wrap"><h1>PRPC Quiz</h1>
+  <p>${Q.length} questions from your study guide · ${d>0?d+" days to the May window":"Exam window is open"}</p>
+  <div class="stats"><div class="stat"><b class="num">${Math.round(a.seen/Q.length*100)}%</b><span>of bank seen</span></div>
+  <div class="stat"><b class="num">${a.seen?acc+"%":"–"}</b><span>last-try right</span></div>
+  <div class="stat"><b class="num">${miss}</b><span>to review</span></div></div></div></div>
+  <div class="wrap">
+  <div class="sec modes">
+   ${cur?`<button class="mode" id="resume" style="border-color:var(--coral)"><span class="ic">${ICON.exam}</span><span><b>Resume practice exam</b><small>Question ${cur.i+1} of ${cur.ids.length} · ${fmt(cur.left)} left</small></span><span class="go">${ICON.go}</span></button>`:""}
+   <button class="mode" data-m="dom"><span class="ic">${ICON.dom}</span><span><b>Practice by domain</b><small>Pick one of the 8 exam domains</small></span><span class="go">${ICON.go}</span></button>
+   <button class="mode" data-m="mix"><span class="ic">${ICON.mix}</span><span><b>Random mix</b><small>Questions from every domain</small></span><span class="go">${ICON.go}</span></button>
+   <button class="mode" data-m="exam"><span class="ic">${ICON.exam}</span><span><b>150-question timed exam</b><small>4 hours, weighted like the real test</small></span><span class="go">${ICON.go}</span></button>
+   <button class="mode" data-m="miss" ${miss?"":"disabled style='opacity:.55'"}><span class="ic">${ICON.miss}</span><span><b>Review my misses${miss?`<span class="pill">${miss}</span>`:""}</b><small>${miss?"Each one clears when you get it right":"Nothing to review yet"}</small></span><span class="go">${ICON.go}</span></button>
+  </div>
+  <div class="sec"><h2>Mastery by domain</h2><div class="dom">${DOMS.map(([c,n,w])=>{const x=domStats(c);
+   return `<button class="drow" data-d="${c}"><span class="nm">${esc(n)}</span><span class="pc">${x.right}/${x.n} right · ${w} on exam</span><span class="bar"><i class="a" style="width:${x.right/x.n*100}%"></i><i class="w" style="width:${x.wrong/x.n*100}%"></i></span></button>`}).join("")}</div>
+   <div class="legend"><span><i style="background:var(--ok)"></i>Right on last try</span><span><i style="background:var(--coral)"></i>Missed on last try</span><span><i style="background:var(--line)"></i>Not seen</span></div></div>
+  ${S.ex.length?`<div class="sec"><h2>Practice exam history</h2><div class="hist">${S.ex.slice(-6).reverse().map(e=>`<div><span>${esc(e.date)}</span><b>${e.score}/${e.n} · ${Math.round(e.score/e.n*100)}%</b></div>`).join("")}</div></div>`:""}
+  <div class="foot">${standalone()?"":'<p class="note" style="margin:0 0 10px"><b>Install:</b> in Safari, tap Share, then “Add to Home Screen.” It then opens full-screen and works offline.</p>'}Progress is saved on this phone. Save a backup now and then so you don't lose it. Items marked “Verify” vary by source, so check them against your Blueprint.<br><button class="link" id="bk">Save a backup</button> · <button class="link" id="rs">Restore a backup</button> · <button class="link" id="reset">Reset all progress</button><input type="file" id="rf" accept="application/json,.json" hidden></div>
+  </div>`;
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({dom:pickDomain,mix:()=>setup(null),exam:examSheet,miss:()=>missSheet()})[b.dataset.m]());
+  app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>setup(b.dataset.d));
+  const r=document.getElementById("resume");if(r)r.onclick=()=>startExam(S.cur);
+  document.getElementById("reset").onclick=resetSheet;
+  document.getElementById("bk").onclick=backup;const rf=document.getElementById("rf");document.getElementById("rs").onclick=()=>rf.click();rf.onchange=()=>restore(rf.files[0]);window.scrollTo(0,0)}
+
+/* ---------- sheets ---------- */
+function open(html,bind){panel.innerHTML=html;sheet.classList.add("on");bind&&bind();const f=panel.querySelector("button");f&&f.focus()}
+function close(){sheet.classList.remove("on")}
+sheet.addEventListener("click",e=>{if(e.target===sheet)close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheet.classList.contains("on"))close()});
+function chipGroup(name,opts,val){return `<div class="chips" data-g="${name}">${opts.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${v==val}">${esc(l)}</button>`).join("")}</div>`}
+function bindChips(state){panel.querySelectorAll("[data-g]").forEach(g=>g.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{g.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));c.setAttribute("aria-pressed","true");state[g.dataset.g]=c.dataset.v;state.on&&state.on()}))}
+function pickDomain(){open(`<h3>Practice by domain</h3><p>Questions you haven't seen come first, then ones you missed.</p><div class="dom">${DOMS.map(([c,n])=>{const x=domStats(c);return `<button class="drow" data-d="${c}"><span class="nm">${esc(n)}</span><span class="pc">${x.seen}/${x.n} seen</span></button>`}).join("")}</div><button class="btn alt" id="x">Cancel</button>`,
+ ()=>{panel.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>setup(b.dataset.d));panel.querySelector("#x").onclick=close})}
+function setup(code){const s={n:"25",t:"all"};const pool=()=>Q.filter(q=>(!code||q.d===code)&&(s.t==="all"||(s.t==="case")==!!q.c));
+ const label=()=>{const p=pool().length;panel.querySelector("#cnt").textContent=`${p} questions available`};
+ open(`<h3>${code?esc(DN[code]):"Random mix"}</h3><p id="cnt"></p>
+ <div class="lab">How many?</div>${chipGroup("n",[["10","10"],["25","25"],["50","50"],["all","All"]],s.n)}
+ <div class="lab">Question type</div>${chipGroup("t",[["all","Both"],["recall","Recall"],["case","Case"]],s.t)}
+ <button class="btn" id="go">Start</button><button class="btn alt" id="x">Cancel</button>`,()=>{s.on=label;bindChips(s);label();
+ panel.querySelector("#x").onclick=close;panel.querySelector("#go").onclick=()=>{let p=prioritize(pool());if(s.n!=="all")p=p.slice(0,+s.n);if(!p.length)return;close();
+  begin({mode:"practice",title:code?DN[code]:"Random mix",ids:shuf(p.map(q=>q.id))})}})}
+function missSheet(){const s={d:"all"};const ids=()=>missIds(s.d==="all"?null:s.d);
+ open(`<h3>Review my misses</h3><p id="cnt"></p><div class="lab">Domain</div>${chipGroup("d",[["all","All"]].concat(DOMS.filter(d=>missIds(d[0]).length).map(d=>[d[0],d[1]+" ("+missIds(d[0]).length+")"])),"all")}
+ <button class="btn" id="go">Start review</button><button class="btn alt" id="x">Cancel</button>`,()=>{s.on=()=>panel.querySelector("#cnt").textContent=`${ids().length} questions you missed last time you saw them.`;bindChips(s);s.on();
+ panel.querySelector("#x").onclick=close;panel.querySelector("#go").onclick=()=>{const i=ids();if(!i.length)return;close();begin({mode:"review",title:"Review misses",ids:shuf(i)})}})}
+function examSheet(){const s={f:"each"};
+ open(`<h3>150-question practice exam</h3><p>Weighted like the PRPC blueprint (${DOMS.map(d=>d[2]+" "+d[1]).join(", ")}). About 28% are case questions. The 4-hour clock pauses when you leave the app.${S.cur?" Starting a new exam replaces the one in progress.":""}</p>
+ <div class="lab">Show answers</div>${chipGroup("f",[["each","After each question"],["end","At the end, like the real exam"]],s.f)}
+ <button class="btn" id="go">Start exam</button><button class="btn alt" id="x">Cancel</button>`,()=>{bindChips(s);panel.querySelector("#x").onclick=close;
+ panel.querySelector("#go").onclick=()=>{close();buildExam(s.f==="each")}})}
+function resetSheet(){open(`<h3>Reset all progress?</h3><p>This clears every answer, your misses list, exam history, and any exam in progress. It can't be undone.</p><button class="btn danger" id="go">Reset everything</button><button class="btn alt" id="x">Keep my progress</button>`,
+ ()=>{panel.querySelector("#x").onclick=close;panel.querySelector("#go").onclick=()=>{S={t:0,s:{},ex:[],cur:null};save(true);close();home()}})}
+
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function backup(){const d=new Date(),name="prpc-quiz-backup-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+ const f=new File([JSON.stringify(S)],name,{type:"application/json"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"PRPC Quiz backup"}).catch(()=>{});return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function restore(file){if(!file)return;file.text().then(t=>{const r=JSON.parse(t);if(!r||typeof r.s!=="object")throw 0;
+ open(`<h3>Restore this backup?</h3><p>It has ${Object.keys(r.s).length} answered questions and ${(r.ex||[]).length} practice exams. It replaces the progress on this phone.</p><button class="btn" id="go">Restore</button><button class="btn alt" id="x">Cancel</button>`,
+ ()=>{panel.querySelector("#x").onclick=close;panel.querySelector("#go").onclick=()=>{S={t:Date.now(),s:r.s,ex:r.ex||[],cur:r.cur||null};save();close();home()}})})
+ .catch(()=>open(`<h3>That file didn't work</h3><p>Choose a backup file saved from this app.</p><button class="btn alt" id="x">OK</button>`,()=>panel.querySelector("#x").onclick=close))}
+
+/* ---------- exam build ---------- */
+function buildExam(instant){let ids=[];
+ for(const [c,,n] of DOMS){const qs=Q.filter(q=>q.d===c),cases=prioritize(qs.filter(q=>q.c)),rec=prioritize(qs.filter(q=>!q.c));
+  const nc=Math.min(cases.length,Math.round(n*.28));ids=ids.concat(cases.slice(0,nc).map(q=>q.id),rec.slice(0,n-nc).map(q=>q.id))}
+ const ex={mode:"exam",title:"Exam",ids:shuf(ids),instant,left:EXAM_SEC,flags:[],i:0,ord:{},ans:{},done:{}};
+ S.cur=ex;save();startExam(ex)}
+function startExam(ex){begin(ex,true)}
+
+/* ---------- quiz engine ---------- */
+function begin(s,isExam){sess=s;s.i=s.i||0;s.ord=s.ord||{};s.ans=s.ans||{};s.done=s.done||{};s.right=s.right||0;
+ if(isExam){clearInterval(tick);tick=setInterval(()=>{if(document.hidden||!sess||sess.mode!=="exam")return;sess.left--;
+  const c=document.getElementById("clock");if(c){c.textContent=fmt(sess.left);c.classList.toggle("low",sess.left<900)}
+  if(sess.left%15===0)save();if(sess.left<=0)finish()},1000)}
+ render()}
+const fmt=s=>{s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+function order(id){if(!sess.ord[id])sess.ord[id]=shuf([0,1,2,3]);return sess.ord[id]}
+function render(){const s=sess,id=s.ids[s.i],q=BY[id],o=order(id),ex=s.mode==="exam";
+ const chosen=s.ans[id],reveal=s.done[id]&&(!ex||s.instant);
+ const n=s.ids.length,answered=Object.keys(s.ans).length;
+ app.innerHTML=`<div class="qbar"><div class="wrap"><button class="ib" id="quit" aria-label="Exit">✕</button>
+  <span class="ttl">${esc(s.title)} · ${s.i+1}/${n}</span>
+  ${ex?`<span class="clock ${s.left<900?"low":""}" id="clock">${fmt(s.left)}</span><button class="ib" id="flag" aria-pressed="${s.flags.includes(id)}" aria-label="Flag for review">⚑</button><button class="ib" id="nav" aria-label="All questions">☰</button>`:`<span class="clock">${s.right}✓</span>`}
+  </div></div><div class="prog"><i style="width:${(ex?answered:s.i+(s.done[id]?1:0))/n*100}%"></i></div>
+  <div class="wrap"><div class="meta"><span class="tag">${esc(DN[q.d])}</span>${q.c?'<span class="tag case">Case</span>':'<span class="tag">Recall</span>'}</div>
+  <div class="qtext">${esc(q.q)}</div>
+  <div class="opts">${o.map((k,i)=>{let cl="";if(reveal){if(k===0)cl="ok";else if(k===chosen)cl="no"}else if(k===chosen)cl="sel";
+   return `<button class="opt ${cl}" data-k="${k}" ${reveal?"disabled":""}><span class="bub">${L[i]}</span><span class="t">${esc(q.o[k])}</span></button>`}).join("")}</div>
+  ${reveal?`<div class="fb ${chosen===0?"good":"bad"}"><div class="v">${chosen===0?"Correct":"Not quite: the answer is "+L[o.indexOf(0)]}</div><p>${esc(q.e)}</p>${q.v?`<div class="verify"><b>Verify:</b> ${esc(q.v)}</div>`:""}</div>`:""}
+  <div class="dock"><div class="row">${ex?`<button class="btn alt" id="prev" ${s.i?"":"disabled"}>Back</button>`:""}
+   <button class="btn" id="next" ${!ex&&!reveal?"disabled":""}>${s.i===n-1?(ex?"Submit exam":"See results"):"Next"}</button></div></div></div>`;
+ app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+ app.querySelector("#quit").onclick=()=>quit();
+ app.querySelector("#next").onclick=()=>{if(s.i===n-1){ex?submitSheet():finish()}else{s.i++;ex&&save();render();window.scrollTo(0,0)}};
+ if(ex){app.querySelector("#prev").onclick=()=>{s.i--;render();window.scrollTo(0,0)};
+  app.querySelector("#flag").onclick=()=>{const f=s.flags,k=f.indexOf(id);k<0?f.push(id):f.splice(k,1);save();render()};
+  app.querySelector("#nav").onclick=navSheet}
+}
+function pick(k){const s=sess,id=s.ids[s.i],ex=s.mode==="exam";
+ if(s.done[id]&&(!ex||s.instant))return;
+ s.ans[id]=k;
+ if(!ex||s.instant){s.done[id]=1;if(k===0)s.right++;record(id,k===0);save()}else{save()}
+ render();
+ if(!ex||s.instant){const fb=app.querySelector(".fb");fb&&fb.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"})}}
+document.addEventListener("keydown",e=>{if(!sess||sheet.classList.contains("on"))return;const i="1234".indexOf(e.key);
+ if(i>=0){const b=app.querySelectorAll(".opt")[i];b&&!b.disabled&&b.click()}else if(e.key==="Enter"){const n=document.getElementById("next");n&&!n.disabled&&n.click()}});
+function navSheet(){const s=sess;open(`<h3>All questions</h3><p>${Object.keys(s.ans).length} answered · ${s.flags.length} flagged</p>
+ <div class="grid">${s.ids.map((id,i)=>`<button class="cell ${s.ans[id]!=null?"an":""} ${s.flags.includes(id)?"fl":""} ${i===s.i?"cur":""}" data-i="${i}">${i+1}</button>`).join("")}</div>
+ <div class="legend"><span><i style="background:var(--rose);border:1.5px solid var(--plum)"></i>Answered</span><span><i style="background:var(--coral);border-radius:50%"></i>Flagged</span></div>
+ <button class="btn" id="sub">Submit exam</button><button class="btn alt" id="x">Close</button>`,()=>{
+ panel.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{s.i=+b.dataset.i;close();render();window.scrollTo(0,0)});
+ panel.querySelector("#x").onclick=close;panel.querySelector("#sub").onclick=()=>{close();submitSheet()}})}
+function submitSheet(){const s=sess,un=s.ids.length-Object.keys(s.ans).length;
+ open(`<h3>Submit your exam?</h3><p>${un?un+" question"+(un>1?"s are":" is")+" unanswered and will be marked wrong. ":""}${s.flags.length?s.flags.length+" flagged. ":""}You have ${fmt(s.left)} left.</p><button class="btn" id="go">Submit</button><button class="btn alt" id="x">Keep working</button>`,
+ ()=>{panel.querySelector("#x").onclick=close;panel.querySelector("#go").onclick=()=>{close();finish()}})}
+function quit(){const s=sess;if(s.mode==="exam"){save(true);home();return}
+ const done=Object.keys(s.done).length;if(!done){home();return}
+ open(`<h3>Leave this set?</h3><p>Your ${done} answer${done>1?"s are":" is"} already saved.</p><button class="btn" id="go">See results so far</button><button class="btn alt" id="h">Go home</button><button class="btn alt" id="x">Keep going</button>`,
+ ()=>{panel.querySelector("#x").onclick=close;panel.querySelector("#h").onclick=()=>{close();home()};panel.querySelector("#go").onclick=()=>{close();finish()}})}
+
+/* ---------- results ---------- */
+function finish(){const s=sess;clearInterval(tick);const ex=s.mode==="exam";let ids=s.ids;
+ if(ex){if(!s.instant)for(const id of ids){if(s.ans[id]!=null)record(id,s.ans[id]===0)}S.cur=null}
+ else ids=ids.filter(id=>s.done[id]);
+ const right=ids.filter(id=>s.ans[id]===0),wrong=ids.filter(id=>s.ans[id]!==0);
+ const byD=DOMS.map(([c,n])=>{const t=ids.filter(id=>BY[id].d===c);return {n,t:t.length,r:t.filter(id=>s.ans[id]===0).length}}).filter(x=>x.t);
+ if(ex){const d=new Date();S.ex.push({date:d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}),score:right.length,n:ids.length,used:EXAM_SEC-s.left});S.ex=S.ex.slice(-20)}
+ save(true);sess=null;
+ const pct=ids.length?Math.round(right.length/ids.length*100):0;
+ app.innerHTML=`<div class="res"><div class="wrap"><div class="big num">${pct}%</div><p>${right.length} of ${ids.length} right${ex?" · time used "+fmt(EXAM_SEC-s.left):""}</p></div></div>
+ <div class="wrap"><div class="sec"><h2>By domain</h2><div class="dom">${byD.map(x=>`<div class="drow"><span class="nm">${esc(x.n)}</span><span class="pc">${x.r}/${x.t} · ${Math.round(x.r/x.t*100)}%</span><span class="bar"><i class="a" style="width:${x.r/x.t*100}%"></i><i class="w" style="width:${(x.t-x.r)/x.t*100}%"></i></span></div>`).join("")}</div>
+ ${ex?'<p class="note">The real exam reports percent correct by domain the same way. Its passing score isn\'t published.</p>':""}</div>
+ ${wrong.length?`<div class="sec"><h2>Missed (${wrong.length})</h2>${wrong.map(id=>{const q=BY[id],a=s.ans[id];return `<details class="miss"><summary>${esc(q.q)}</summary><div class="body">
+  ${a==null?'<p class="yours">Not answered</p>':`<p class="yours">Your answer: ${esc(q.o[a])}</p>`}<p class="right">Correct: ${esc(q.o[0])}</p><p>${esc(q.e)}</p>${q.v?`<div class="verify"><b>Verify:</b> ${esc(q.v)}</div>`:""}</div></details>`}).join("")}</div>`:'<div class="sec"><h2>No misses in this set.</h2></div>'}
+ <div class="dock" style="position:static">${wrong.length?'<button class="btn" id="rev">Review these misses now</button>':""}<button class="btn alt" id="home">Home</button></div></div>`;
+ const rv=document.getElementById("rev");if(rv)rv.onclick=()=>begin({mode:"review",title:"Review misses",ids:shuf(wrong)});
+ document.getElementById("home").onclick=home;window.scrollTo(0,0)}
+
+/* ---------- boot ---------- */
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(sess&&sess.mode==="exam")save(true);}});
+loadLocal();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+fetch("questions.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{Q=d;BY=Object.fromEntries(Q.map(q=>[q.id,q]));
+ if(S.cur&&!S.cur.ids.every(id=>BY[id]))S.cur=null;home();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}})
+ .catch(()=>{app.innerHTML='<div class="top"><div class="wrap"><h1>PRPC Quiz</h1><p>The question bank didn\'t load. Check your connection and reopen the app.</p></div></div>'});
+}
+</script>
+</body>
+</html>
